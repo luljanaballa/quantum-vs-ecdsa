@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shor vs ECDSA — why quantum computers break today's signatures</title>
+<meta name="description" content="An interactive explainer: how Shor's algorithm lets a quantum computer break the ECDSA signatures behind Bitcoin and Ethereum, and why lattice-based ML-DSA (NIST FIPS 204) survives.">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="icon.svg" alt="" width="34" height="34">
+    <div>
+      <strong>Shor <span class="vs">vs</span> ECDSA</strong>
+      <span class="sub" data-i18n="tagline">why quantum computers break today's signatures</span>
+    </div>
+  </div>
+  <button id="lang-toggle" class="ghost small" type="button">SQ</button>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="lock" aria-selected="true" data-i18n="tab.lock">1 · The lock</button>
+  <button role="tab" data-tab="key" aria-selected="false" data-i18n="tab.key">2 · Shor's key</button>
+  <button role="tab" data-tab="shield" aria-selected="false" data-i18n="tab.shield">3 · The shield</button>
+  <button role="tab" data-tab="numbers" aria-selected="false" data-i18n="tab.numbers">4 · The numbers</button>
+</nav>
+
+<main>
+  <!-- 1. The lock -->
+  <section id="tab-lock" class="tab-panel">
+    <h2 data-i18n="lock.title">The lock: elliptic-curve signatures</h2>
+    <p class="lead" data-i18n="lock.intro">ECDSA — the signature behind Bitcoin, Ethereum and most of the web — hides a secret number <b>d</b> (the private key) as a point <b>P = d·G</b> on an elliptic curve (the public key). Anyone can compute P from d; going back from P to d is the hard part. Pick a secret and watch.</p>
+
+    <div class="card">
+      <div class="controls">
+        <label><span data-i18n="lock.secret">Secret key d</span>
+          <input type="range" id="d-slider" min="1" max="18" value="7">
+          <output id="d-value">7</output>
+        </label>
+        <button id="d-animate" class="ghost small" type="button" data-i18n="lock.animate">Build P = d·G step by step</button>
+      </div>
+      <canvas id="curve-canvas" width="640" height="420" aria-label="Elliptic curve points"></canvas>
+      <p id="curve-caption" class="caption"></p>
+    </div>
+
+    <div class="card attack">
+      <h3 data-i18n="lock.attackTitle">The classical attacker</h3>
+      <p data-i18n="lock.attackIntro">To recover d from the public key P, a classical computer has no shortcut: it tries d = 1, 2, 3, … until d·G = P.</p>
+      <button id="attack-run" class="primary" type="button" data-i18n="lock.attackRun">Run the brute-force attack</button>
+      <p id="attack-result" class="result-line"></p>
+      <p class="muted small" data-i18n="lock.attackNote">On this toy curve that takes a handful of tries. On the real secp256k1 curve d has about 256 bits, so this same search would need more steps than there are atoms in the observable universe — which is exactly why ECDSA is safe against ordinary computers.</p>
+    </div>
+  </section>
+
+  <!-- 2. Shor's key -->
+  <section id="tab-key" class="tab-panel" hidden>
+    <h2 data-i18n="key.title">Shor's key: period finding</h2>
+    <p class="lead" data-i18n="key.intro">In 1994 Peter Shor found a quantum shortcut. Its engine is <b>period finding</b>: for a chosen base <b>a</b>, the function <b>f(x) = aˣ mod N</b> repeats with some period <b>r</b>. A classical computer must scan to find r; a quantum computer reads it out almost at once with the Quantum Fourier Transform. That one step cracks both the factoring RSA relies on and the discrete logarithm ECDSA relies on.</p>
+
+    <div class="card">
+      <div class="controls">
+        <label><span>N</span>
+          <select id="shor-N"><option>15</option><option>21</option><option>33</option><option>35</option></select>
+        </label>
+        <label><span data-i18n="key.base">base a</span>
+          <select id="shor-a"></select>
+        </label>
+      </div>
+      <canvas id="period-canvas" width="640" height="260" aria-label="The periodic function a^x mod N"></canvas>
+      <p id="period-caption" class="caption"></p>
+    </div>
+
+    <div class="card">
+      <h3 data-i18n="key.quantumTitle">What the quantum computer returns</h3>
+      <p data-i18n="key.quantumIntro">The quantum measurement gives a number close to s·Q/r. Shor turns it back into the period r with continued fractions, and the factors of N fall out. Here is that recovery for the chosen N and a:</p>
+      <div id="shor-steps" class="steps"></div>
+    </div>
+  </section>
+
+  <!-- 3. The shield -->
+  <section id="tab-shield" class="tab-panel" hidden>
+    <h2 data-i18n="shield.title">The shield: lattices (ML-DSA)</h2>
+    <p class="lead" data-i18n="shield.intro">Shor needs a hidden <i>period</i> or <i>cycle</i> to attack. Lattice problems have none. A lattice is every integer combination of some basis vectors. Finding the point closest to a target is easy with a tidy basis and hard with a skewed one that builds the <b>same</b> lattice — and no efficient quantum algorithm is known. This is why ML-DSA (NIST FIPS 204), the signature mojo-chain uses, resists quantum attack.</p>
+
+    <div class="card">
+      <div class="controls">
+        <label><span data-i18n="shield.basis">Basis</span>
+          <select id="lattice-basis">
+            <option value="good" data-i18n="shield.good">Good (tidy)</option>
+            <option value="bad" data-i18n="shield.bad">Bad (skewed)</option>
+          </select>
+        </label>
+        <span class="muted small" data-i18n="shield.drag">Drag the target. Both bases build the same lattice.</span>
+      </div>
+      <canvas id="lattice-canvas" width="640" height="440" aria-label="A lattice with a target point"></canvas>
+      <p id="lattice-caption" class="caption"></p>
+    </div>
+  </section>
+
+  <!-- 4. The numbers -->
+  <section id="tab-numbers" class="tab-panel" hidden>
+    <h2 data-i18n="num.title">The numbers</h2>
+    <p class="lead" data-i18n="num.intro">Two comparisons. First, the work to break an elliptic-curve key as it grows — the best classical attack against Shor's quantum attack. Second, the price of quantum safety: ML-DSA's keys and signatures are far larger than ECDSA's.</p>
+
+    <div class="card">
+      <h3 data-i18n="num.breakTitle">Operations to break a key (log scale)</h3>
+      <canvas id="complexity-canvas" width="640" height="340" aria-label="Operations to break a key, classical vs Shor"></canvas>
+      <p id="complexity-caption" class="caption"></p>
+    </div>
+
+    <div class="card">
+      <h3 data-i18n="num.sizeTitle">Size per transaction (bytes)</h3>
+      <canvas id="size-canvas" width="640" height="240" aria-label="Size per scheme"></canvas>
+      <p class="muted small" data-i18n="num.sizeNote">Measured for mojo-chain (Node 22). ML-DSA adds only a few milliseconds per signature, but each transaction grows from about 0.6 KB to about 11 KB. For blockchains the real cost of post-quantum security is storage and bandwidth, not speed.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span data-i18n="footer">An interactive explainer by Luljana Balla ·</span>
+  <a href="https://github.com/luljanaballa/quantum-vs-ecdsa">GitHub</a> ·
+  <a href="https://github.com/luljanaballa/mojo-chain">mojo-chain</a>
+</footer>
+
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>
